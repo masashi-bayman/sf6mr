@@ -33,6 +33,7 @@
 <script>
 const RANGES = [["1週間",7],["1か月",30],["3か月",90],["全部",0]];
 let data, chart, days = 30;
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const colors = ["#e4572e","#4c8bf5","#2a9d5c","#f2a541","#9b5de5","#00b4d8"];
 
 function render() {
@@ -55,7 +56,7 @@ function summary() {
     const t = new Date(last[0]) - 7*864e5;
     const base = [...p].reverse().find(q => new Date(q[0]) <= t) || p[0];
     const d = last[1] - base[1];
-    return `<tr><td>${s.label}</td><td>${last[1].toLocaleString()}</td><td class="${d>0?"up":d<0?"down":""}">${d>0?"+":""}${d}</td><td>${Math.max(...p.map(q=>q[1])).toLocaleString()}</td></tr>`;
+    return `<tr><td>${esc(s.label)}</td><td>${last[1].toLocaleString()}</td><td class="${d>0?"up":d<0?"down":""}">${d>0?"+":""}${d}</td><td>${Math.max(...p.map(q=>q[1])).toLocaleString()}</td></tr>`;
   });
   document.getElementById("summary").innerHTML = "<tr><th>名前</th><th>現在</th><th>7日比</th><th>最高</th></tr>" + rows.join("");
 }

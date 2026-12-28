@@ -314,7 +314,12 @@ def discord(content: str) -> None:
         return
     import requests
     for chunk in [content[i:i + 1900] for i in range(0, len(content), 1900)]:
-        r = requests.post(url, json={"content": chunk}, timeout=20)
+        try:
+            r = requests.post(url, json={"content": chunk}, timeout=20)
+        except requests.RequestException as e:
+            # 例外の本文には Webhook の URL が入るので、種類だけ出す
+            print(f"[discord] 送信失敗: {type(e).__name__}", file=sys.stderr)
+            continue
         if r.status_code >= 300:
             print(f"[discord] 送信失敗 {r.status_code}: {r.text[:200]}", file=sys.stderr)
 
@@ -345,9 +350,15 @@ def cmd_run(dry_run: bool = False) -> int:
         return 1
 
     con = None if dry_run else db()
-    br = Browser()
     try:
-        logged_in_this_run = False
+        br = Browser()
+    except Exception as e:
+        # ブラウザが起動しないと何も記録されないので、黙って落ちずに知らせる
+        if not dry_run:
+            discord(f"⚠️ **SF6 MR記録**: ブラウザを起動できませんでした\n```{str(e)[:1500]}```")
+        raise
+    try:
+        login_tried = False  # 失敗しても、1回の実行でログインを試すのは1回だけ
         for i, t in enumerate(targets):
             if i:
                 time.sleep(random.uniform(4, 8))  # サーバーへの負荷を抑える
@@ -356,11 +367,11 @@ def cmd_run(dry_run: bool = False) -> int:
                 try:
                     prof = br.fetch_profile(t.sid)
                 except LoginRequired:
-                    if logged_in_this_run:
+                    if login_tried:
                         raise
                     print("ログインが必要 → CAPCOM ID でログインします")
+                    login_tried = True
                     br.login()
-                    logged_in_this_run = True
                     time.sleep(3)
                     prof = br.fetch_profile(t.sid)
                 cm = pick_character(prof, t.character)
